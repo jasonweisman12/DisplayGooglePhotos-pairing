@@ -8,6 +8,7 @@
   body { font-family: sans-serif; text-align: center; padding: 15% 8% 0; background: #0d1117; color: #e6edf3; }
   p { color: #c9d1d9; }
 </style>
+<script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
 </head>
 <body>
 <h1 id="head">Finishing sign-in…</h1>
@@ -24,12 +25,27 @@
   } else if (error) {
     done(false, 'Google reported: ' + error + '. You can close this tab.');
   } else {
-    // ntfy.sh blocks cross-site fetch publishing (since Dec 2026), but a
-    // top-level navigation to its publish URL still works. The TV polls
-    // the topic and picks the code up from there.
-    done(true, 'Sending the result to your TV…');
-    location.replace('https://ntfy.sh/' + encodeURIComponent(state) +
-      '/publish?message=' + encodeURIComponent('code:' + code));
+    // Publish the PKCE-bound code to the TV's random single-use topic on
+    // the public HiveMQ MQTT broker. The TV subscribes to the same topic.
+    var client = mqtt.connect('wss://broker.hivemq.com:8884/mqtt', {
+      clientId: 'dgp-phone-' + Math.random().toString(16).slice(2),
+      connectTimeout: 15000
+    });
+    var finished = false;
+    client.on('connect', function () {
+      client.publish(state, 'code:' + code, { qos: 1 }, function (err) {
+        finished = true;
+        client.end(true);
+        if (err) done(false, 'Could not reach the TV relay. Try again from the TV.');
+        else done(true, 'Your TV should continue in a few seconds. You can close this tab.');
+      });
+    });
+    client.on('error', function () {
+      if (!finished) done(false, 'Could not reach the TV relay. Check your connection and try again from the TV.');
+    });
+    setTimeout(function () {
+      if (!finished) done(false, 'The TV relay did not respond. Try again from the TV.');
+    }, 20000);
   }
 </script>
 </body>
