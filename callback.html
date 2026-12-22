@@ -21,17 +21,15 @@
   }
   if (!state) {
     done(false, 'Missing pairing code. Scan the QR code on the TV and try again.');
+  } else if (error) {
+    done(false, 'Google reported: ' + error + '. You can close this tab.');
   } else {
-    var body = error ? ('error:' + error) : ('code:' + code);
-    fetch('https://ntfy.sh/' + encodeURIComponent(state), { method: 'POST', body: body })
-      .then(function (r) {
-        if (error) done(false, 'Google reported: ' + error + '. You can close this tab.');
-        else if (r.ok) done(true, 'Your TV should continue in a few seconds. You can close this tab.');
-        else done(false, 'Could not reach the TV relay (HTTP ' + r.status + '). Try again from the TV.');
-      })
-      .catch(function () {
-        done(false, 'Could not reach the TV relay. Check your connection and try again from the TV.');
-      });
+    // ntfy.sh blocks cross-site fetch publishing (since Dec 2026), but a
+    // top-level navigation to its publish URL still works. The TV polls
+    // the topic and picks the code up from there.
+    done(true, 'Sending the result to your TV…');
+    location.replace('https://ntfy.sh/' + encodeURIComponent(state) +
+      '/publish?message=' + encodeURIComponent('code:' + code));
   }
 </script>
 </body>
