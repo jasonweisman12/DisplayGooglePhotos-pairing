@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DisplayGooglePhotos — Sign in</title>
+<style>
+  body { font-family: sans-serif; text-align: center; padding: 15% 8% 0; background: #0d1117; color: #e6edf3; }
+  a.button { display: inline-block; background: #1f6feb; color: #fff; text-decoration: none;
+             padding: 16px 32px; border-radius: 12px; font-size: 20px; margin-top: 24px; }
+  p { color: #c9d1d9; }
+</style>
+</head>
+<body>
+<h1>Connect Google Photos</h1>
+<p>Tap below to sign in with Google. Your TV will continue automatically when you're done.</p>
+<a class="button" id="signin" href="#">Sign in with Google</a>
+<p id="err"></p>
+<script>
+  var params = new URLSearchParams(location.hash.slice(1));
+  var topic = params.get('t'), challenge = params.get('c'), client = params.get('client');
+  if (!topic || !challenge || !client) {
+    document.getElementById('err').textContent =
+      'This link is missing its pairing code. Scan the QR code on the TV again.';
+    document.getElementById('signin').style.display = 'none';
+  } else {
+    var auth = new URL('https://accounts.google.com/o/oauth2/v2/auth');
+    auth.searchParams.set('client_id', client);
+    auth.searchParams.set('redirect_uri',
+      'https://jasonweisman12.github.io/DisplayGooglePhotos-pairing/callback.html');
+    auth.searchParams.set('response_type', 'code');
+    auth.searchParams.set('scope',
+      'https://www.googleapis.com/auth/photospicker.mediaitems.readonly');
+    auth.searchParams.set('access_type', 'offline');
+    auth.searchParams.set('prompt', 'consent');
+    auth.searchParams.set('code_challenge', challenge);
+    auth.searchParams.set('code_challenge_method', 'S256');
+    auth.searchParams.set('state', topic);
+    document.getElementById('signin').href = auth.toString();
+  }
+</script>
+</body>
+</html>

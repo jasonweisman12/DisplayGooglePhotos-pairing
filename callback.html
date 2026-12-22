@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DisplayGooglePhotos — Done</title>
+<style>
+  body { font-family: sans-serif; text-align: center; padding: 15% 8% 0; background: #0d1117; color: #e6edf3; }
+  p { color: #c9d1d9; }
+</style>
+</head>
+<body>
+<h1 id="head">Finishing sign-in…</h1>
+<p id="msg">Sending the result to your TV.</p>
+<script>
+  var params = new URLSearchParams(location.search);
+  var code = params.get('code'), state = params.get('state'), error = params.get('error');
+  function done(ok, text) {
+    document.getElementById('head').textContent = ok ? 'Signed in!' : 'Sign-in problem';
+    document.getElementById('msg').textContent = text;
+  }
+  if (!state) {
+    done(false, 'Missing pairing code. Scan the QR code on the TV and try again.');
+  } else {
+    var body = error ? ('error:' + error) : ('code:' + code);
+    fetch('https://ntfy.sh/' + encodeURIComponent(state), { method: 'POST', body: body })
+      .then(function (r) {
+        if (error) done(false, 'Google reported: ' + error + '. You can close this tab.');
+        else if (r.ok) done(true, 'Your TV should continue in a few seconds. You can close this tab.');
+        else done(false, 'Could not reach the TV relay (HTTP ' + r.status + '). Try again from the TV.');
+      })
+      .catch(function () {
+        done(false, 'Could not reach the TV relay. Check your connection and try again from the TV.');
+      });
+  }
+</script>
+</body>
+</html>
